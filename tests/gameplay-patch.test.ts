@@ -76,10 +76,11 @@ afterEach(async () => {
 describe("shotgun sprint patch deployment", () => {
   it("pins the v3 and retired production artifacts exactly", () => {
     expect(GAMEPLAY_PATCH_SHA256).toBe(
-      "701a216cf896254fa3d26cfbecbf158c6fa7e7fe2c753ece1132b6c4c88bac31",
+      "f9297dddce7cf5c66bddc0ee9258702044746395cc298b475ab1d8163a30089d",
     );
-    expect(GAMEPLAY_PATCH_BYTES).toBe(71_168);
+    expect(GAMEPLAY_PATCH_BYTES).toBe(89_600);
     expect(RETIRED_GAMEPLAY_PATCHES).toEqual([
+      { sha256: "701a216cf896254fa3d26cfbecbf158c6fa7e7fe2c753ece1132b6c4c88bac31", bytes: 71_168 },
       { sha256: "f6611f3ab31aa28eca251b54402ca9927efea090b94706d3e41e5c458c9b8caa", bytes: 69_632 },
       { sha256: "48268b1080ef1caa7314c45513620d7af3e1db058ba6a43305eb1829095f1eec", bytes: 55_808 },
       { sha256: "f3a66a96f5ddcd7018098948e46b34ba64eecc68d7a12c6fc8d8654055126a74", bytes: 59_904 },
@@ -109,7 +110,7 @@ describe("shotgun sprint patch deployment", () => {
     expect(GAMEPLAY_MARKER_CONTENTS).toContain("mode=anti-slow-v3");
     expect(GAMEPLAY_MARKER_CONTENTS).toContain("patch=1046F98:8f>82,1046FE5:74>eb");
     expect(GAMEPLAY_MARKER_CONTENTS).toContain(
-      "proxySha256=701A216CF896254FA3D26CFBECBF158C6FA7E7FE2C753ECE1132B6C4C88BAC31",
+      "proxySha256=F9297DDDCE7CF5C66BDDC0EE9258702044746395CC298B475AB1D8163A30089D",
     );
     expect(GAMEPLAY_MARKER_CONTENTS).toContain(
       "h1z1Sha256=5F5A4922B0671E4ED8FD415E753BE096EF7A17E360AE80E025F11544C8DB9261",
