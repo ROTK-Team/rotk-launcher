@@ -8,8 +8,8 @@ import { SUPPORTED_CLIENT_BUILDS } from "./client-build.js";
 
 export const GAMEPLAY_PATCH_FILE_NAME = "dinput8.dll";
 export const GAMEPLAY_PATCH_SHA256 =
-  "f9297dddce7cf5c66bddc0ee9258702044746395cc298b475ab1d8163a30089d";
-export const GAMEPLAY_PATCH_BYTES = 89_600;
+  "9439046b068fe14d25de7e8558595a9f683ca9e6452f0312bcb4c4a77562b5a8";
+export const GAMEPLAY_PATCH_BYTES = 100_864;
 
 /**
  * Marker next to H1Z1.exe. The proxy enables the sprint byte pair and guarded

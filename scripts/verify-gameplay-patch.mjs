@@ -3,8 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const expectedHash =
-  "f9297dddce7cf5c66bddc0ee9258702044746395cc298b475ab1d8163a30089d";
-const expectedBytes = 89_600;
+  "9439046b068fe14d25de7e8558595a9f683ca9e6452f0312bcb4c4a77562b5a8";
+const expectedBytes = 100_864;
 const builtPath = resolve(
   process.argv[2] ?? "native/gameplaypatch/dist/dinput8.dll",
 );

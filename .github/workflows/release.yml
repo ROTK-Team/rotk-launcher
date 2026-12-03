@@ -151,7 +151,7 @@ jobs:
           }
           npm run prepare:gameplay-patch
           $gameplayHash = (Get-FileHash -LiteralPath "resources\patches\dinput8.dll" -Algorithm SHA256).Hash
-          if ($gameplayHash -ne "F9297DDDCE7CF5C66BDDC0EE9258702044746395CC298B475AB1D8163A30089D") {
+          if ($gameplayHash -ne "9439046B068FE14D25DE7E8558595A9F683CA9E6452F0312BCB4C4A77562B5A8") {
             throw "Unexpected shotgun sprint proxy SHA-256: $gameplayHash"
           }
           # Les sidecars alimentent les overrides d'attestation embarqués :
