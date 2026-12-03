@@ -25,8 +25,8 @@ if (-not (Test-Path -LiteralPath $proxy -PathType Leaf)) {
     throw "Shotgun sprint proxy not found: $proxy"
 }
 
-$expectedHash = "701A216CF896254FA3D26CFBECBF158C6FA7E7FE2C753ECE1132B6C4C88BAC31"
-$expectedBytes = 71168
+$expectedHash = "A0B029E18813935A2F2E079E8D428623BDD11755B85FCDEEE74AFA16E56A3BF7"
+$expectedBytes = 100864
 function Get-Sha256([string]$Path) {
     $stream = [System.IO.File]::OpenRead($Path)
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
@@ -274,3 +274,12 @@ $rulesExe = Join-Path $testRoot "ads_sprint_rule_test.exe"
 if ($LASTEXITCODE -ne 0) { throw "ADS sprint rule test compilation failed." }
 & $rulesExe
 if ($LASTEXITCODE -ne 0) { throw "ADS sprint rule test failed." }
+
+$placementExe = Join-Path $testRoot "placement_test.exe"
+& $zig.Source @(
+    "cc", "-ld3d11", "-ldxgi", "-target", "x86_64-windows-gnu", "-O2", "-Wall", "-Wextra", "-Werror",
+    "-o", $placementExe, (Join-Path $root "tests\placement_test.c"), "-luser32"
+)
+if ($LASTEXITCODE -ne 0) { throw "Placement test compilation failed." }
+& $placementExe
+if ($LASTEXITCODE -ne 0) { throw "Placement test failed." }
