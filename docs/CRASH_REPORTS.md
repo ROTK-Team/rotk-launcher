@@ -63,7 +63,7 @@ La présence de chaque pièce dépend de ce qui était disponible pour la sessio
 | `performance.jsonl` et éventuellement `.1` | En mode Debug : mesures du processus environ chaque seconde, dates UTC et horloge monotone QPC. |
 | `frame-times-summary.json` | Disponibilité de PresentMon, raisons d'échec éventuelles, statistiques des intervalles de présentation par swapchain et pics. |
 | `frame-times.jsonl` et éventuellement `.1` | Événements de présentation réellement observés pour ce PID, avec QPC et données numériques sélectionnées. |
-| `client-game-KillFeed.log-….log`, `client-game-GFxWrap.log-….log` et autres journaux reconnus | Journaux du dossier `Logs` du jeu : killfeed, Scaleform/GFx, UI, échecs de chargement d'assets et erreurs de packs, lorsqu'ils existent et ont été écrits pendant cette session. |
+| `client-game-KillFeed.log-….log`, `client-game-GFxWrap.log-….log` et autres journaux reconnus | Journaux du dossier `Logs` du jeu : killfeed, Scaleform/GFx, UI, échecs de chargement d’assets, erreurs de packs, réseau (`NetInfo` : connexions et motif de déconnexion ; `BadPing` : ReliablePing et ZonePing), lorsqu'ils existent et ont été écrits pendant cette session. |
 | `client-local-….log`, `client-failure-….log`, `client-native-….log` et extensions similaires | Extraits des journaux autorisés du jeu, associés à cette session. Le suffixe évite d’exposer le chemin original. |
 | `dumps/crash-….dmp` | Minidump d’une exception fatale observée, si la capture a réussi. Les dumps disponibles sont inclus dans le ZIP automatique de la session. |
 | `dumps/snapshot-….dmp`, éventuellement `-full.dmp` | Capture de l’état du processus lorsqu’elle est disponible. Le suffixe `full` identifie une capture mémoire complète issue du mécanisme technique décrit plus bas. |
@@ -173,7 +173,7 @@ Pour rapprocher un pic d'un kill :
    rapprocher les horloges sur ce PC. L'heure UTC de **réception** du flux PresentMon
    peut être retardée par son buffering : ce n'est pas l'heure exacte de l'image.
 2. Examiner `KillFeed`, `GFxWrap`, `uiDB`, `FailedLoadAssets`, `FailedSyncLoadAssets`
-   et `ContentPackErrors` autour de l'événement. Les lignes du client peuvent employer
+   et `ContentPackErrors` autour de l’événement ; pour une déconnexion, `NetInfo` (motif) et `BadPing` (ping fiable ou ping zone). Les lignes du client peuvent employer
    une date locale et un compteur interne en millisecondes ; conserver ce compteur,
    vérifier son origine et appliquer le décalage horaire indiqué par le rapport.
 3. Comparer plusieurs kills avec et sans pic. Refaire une session avec assets ROTK

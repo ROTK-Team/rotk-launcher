@@ -26,7 +26,7 @@ const DEBUG_FILES = new Map([
 ]);
 const RETENTION_BYTES = 5 * 1024 ** 3;
 const ROOT_LOG_NAMES = new Set(['rotk-crouch-parity.log', 'rotk-vivox-v5-compat.log', 'rotk-vivox-hook.log', 'rotk-vivoxproxy.log', 'steam_api64.log', 'vivox.log', 'vivoxsdk_x64.log', 'h1z1.log', 'client.log', 'game.log', 'connection.log', 'debug.txt']);
-const GAME_LOG_NAMES = new Set(['killfeed.log', 'gfxwrap.log', 'uidb.log', 'failedloadassets.log', 'failedsyncloadassets.log', 'contentpackerrors.txt']);
+const GAME_LOG_NAMES = new Set(['killfeed.log', 'gfxwrap.log', 'uidb.log', 'failedloadassets.log', 'failedsyncloadassets.log', 'contentpackerrors.txt', 'netinfo.log', 'badping.log']);
 // The game chooses variable log component names. Within its dedicated log
 // directories accept .log rotations; structured/text reports require a known
 // diagnostic prefix. Configuration and credentials remain explicitly excluded.

@@ -180,7 +180,7 @@ describe('game log and debug-session exports', () => {
     const killfeed = join(logs, 'KillFeed.log'); await writeFile(killfeed, 'PREVIOUS_SESSION_KILL\n');
     const { id } = await f.service.beginSession(f.context);
     await appendFile(killfeed, '2026-09-09\t09:40:12\tPRIVATE-COMPUTER\t1788939612\t123\t4\t12345678\tTestPlayer characterId=0x12345678 KILLED FixtureVictim\n');
-    for (const name of ['GFxWrap.log', 'uiDB.log', 'FailedLoadAssets.log', 'FailedSyncLoadAssets.log', 'ContentPackErrors.txt']) {
+    for (const name of ['GFxWrap.log', 'uiDB.log', 'FailedLoadAssets.log', 'FailedSyncLoadAssets.log', 'ContentPackErrors.txt', 'NetInfo.log', 'BadPing.log']) {
       await writeFile(join(logs, name), `${name} CURRENT_EVIDENCE sessionid=privateCredential123\n`);
     }
     await writeFile(join(logs, 'password.log'), 'EXCLUDED_CREDENTIAL_FILE');
@@ -191,7 +191,7 @@ describe('game log and debug-session exports', () => {
     const files = await unzip(join(f.root, 'game-logs.zip')), text = logsText(files);
     expect(text).toContain('TestPlayer characterId=0x12345678 KILLED FixtureVictim');
     expect(text).toContain('2026-09-09\t09:40:12\t[HOST]\t');
-    for (const name of ['KillFeed.log', 'GFxWrap.log', 'uiDB.log', 'FailedLoadAssets.log', 'FailedSyncLoadAssets.log', 'ContentPackErrors.txt']) {
+    for (const name of ['KillFeed.log', 'GFxWrap.log', 'uiDB.log', 'FailedLoadAssets.log', 'FailedSyncLoadAssets.log', 'ContentPackErrors.txt', 'NetInfo.log', 'BadPing.log']) {
       expect([...files.keys()].some((entry) => entry.includes(`client-game-${name}`))).toBe(true);
     }
     for (const forbidden of ['PREVIOUS_SESSION_KILL', 'LATER_SESSION_KILL', 'PRIVATE-COMPUTER', 'privateCredential123', 'EXCLUDED_']) expect(text).not.toContain(forbidden);
