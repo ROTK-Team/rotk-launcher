@@ -8,14 +8,15 @@ import { SUPPORTED_CLIENT_BUILDS } from "./client-build.js";
 
 export const GAMEPLAY_PATCH_FILE_NAME = "dinput8.dll";
 export const GAMEPLAY_PATCH_SHA256 =
-  "701a216cf896254fa3d26cfbecbf158c6fa7e7fe2c753ece1132b6c4c88bac31";
-export const GAMEPLAY_PATCH_BYTES = 71_168;
+  "a0b029e18813935a2f2e079e8d428623bdd11755b85fcdeee74afa16e56a3bf7";
+export const GAMEPLAY_PATCH_BYTES = 100_864;
 
 /**
  * Marker next to H1Z1.exe. The proxy enables the sprint byte pair and guarded
- * stance hooks, FPS counter, player image settings, ADS transitions, ADS sprint readers and
- * nameplate correction only with this exact mode and patch list. Removing it disables the custom
- * stance/FPS/image/ADS behavior and restores sprint, ADS reader and nameplate bytes
+ * stance hooks, FPS counter, player image settings, ADS transitions, ADS sprint readers,
+ * nameplate correction and placement only with this exact mode and patch list. Removing it
+ * disables the custom stance/FPS/image/ADS/placement behavior and restores sprint, ADS reader,
+ * placement and nameplate bytes
  * within two seconds; dormant trampolines and the CZ continuation-address
  * repair remain until the game exits. Full removal requires a restart.
  */
@@ -23,6 +24,11 @@ export const GAMEPLAY_MARKER_FILE_NAME = "rotk-shotgun-sprint.ini";
 
 /** Exact retired ROTK artifacts an automatic migration may replace. */
 export const RETIRED_GAMEPLAY_PATCHES = Object.freeze([
+  Object.freeze({
+    // Launcher 2.0.49 to 2.0.52: before the placement preview.
+    sha256: "701a216cf896254fa3d26cfbecbf158c6fa7e7fe2c753ece1132b6c4c88bac31",
+    bytes: 71_168,
+  }),
   Object.freeze({
     // Launcher 2.0.48: last build that read game memory through ReadProcessMemory.
     sha256: "f6611f3ab31aa28eca251b54402ca9927efea090b94706d3e41e5c458c9b8caa",
