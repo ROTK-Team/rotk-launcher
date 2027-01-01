@@ -106,6 +106,7 @@ import { STARTUP_LOG_NAME, StartupLog } from "./services/startup-log.js";
 import { readWhenFree } from "./services/startup-read.js";
 import { describeSystemError, isSystemError } from "./services/system-error.js";
 import { acquireLockAfterHandoff, isElevationRelaunch } from "./services/instance-lock.js";
+import { BackgroundAssetPass } from "./services/background-asset-pass.js";
 import { redactDiagnosticText } from "./services/diagnostic-redaction.js";
 import { ELEVATION_RELAUNCH_ARGUMENT, startWithRequiredElevation, windowsElevation } from "./services/startup-elevation.js";
 import { createHash } from 'node:crypto';
@@ -248,7 +249,7 @@ let selectedPlayerFont = DEFAULT_PLAYER_FONT;
 let selectedLauncherFont = DEFAULT_PLAYER_FONT;
 let assetSyncRunning = false;
 // The pass started on the launcher's own initiative, while it runs.
-let backgroundAssetSync: Promise<unknown> | null = null;
+const backgroundAssetPass = new BackgroundAssetPass();
 let archiveDigestWarmup = false;
 // How often an open launcher looks for new asset packs on its own.
 const LAUNCH_PREPARATION_INTERVAL_MS = 15 * 60 * 1_000;
@@ -612,10 +613,8 @@ async function warmArchiveDigestCache(): Promise<void> {
  * changed. A failure here is silent; Play runs the same steps and reports it.
  */
 async function prepareLaunch(): Promise<void> {
-  if (!launcherIdle() || backgroundAssetSync || archiveDigestWarmup) return;
-  backgroundAssetSync = runAssetSync("sync", true, true).catch(() => undefined);
-  await backgroundAssetSync;
-  backgroundAssetSync = null;
+  if (!launcherIdle() || backgroundAssetPass.active || archiveDigestWarmup) return;
+  await backgroundAssetPass.run((signal) => runAssetSync("sync", true, signal));
   // Asset packs turned off: the pass above did nothing, the game files remain.
   void warmArchiveDigestCache();
 }
@@ -630,13 +629,15 @@ function startLaunchPreparation(): void {
  * a failure after at least one completed sync is downgraded to a warning so
  * the feed never prevents the game from launching with the assets on disk.
  */
-async function runAssetSync(mode: "sync" | "verify", soft: boolean, unattended = false): Promise<OperationResult> {
+/** `background`: the launcher started this pass by itself, and may stop it through this signal. */
+async function runAssetSync(mode: "sync" | "verify", soft: boolean, background?: AbortSignal): Promise<OperationResult> {
+  const unattended = background !== undefined;
   const root = await installationRoot();
   if (!root) return { ok: false, error: MAIN_COPY[currentLocale].clientNotReady };
   if (!assetSyncEnabled) return { ok: true };
   // A pass the player asks for (Play, verify) waits for the one the launcher
   // started by itself, then runs its own.
-  if (!unattended) await backgroundAssetSync;
+  if (!unattended) await backgroundAssetPass.settled;
   if (assetSyncRunning) return { ok: false, error: MAIN_COPY[currentLocale].assets.busy };
   assetSyncRunning = true;
   // The launcher's own pass stays out of sight until it has a pack to download.
@@ -645,7 +646,7 @@ async function runAssetSync(mode: "sync" | "verify", soft: boolean, unattended =
   assetSyncProgress = null;
   await broadcastSnapshot();
   try {
-    const outcome = mode === "verify" ? await assetSync.verify(root) : await assetSync.sync(root);
+    const outcome = mode === "verify" ? await assetSync.verify(root, background) : await assetSync.sync(root, { signal: background });
     assetSyncPackVersion = outcome.packVersion;
     assetSyncLastAt = new Date().toISOString();
     if (outcome.status === "offline-warning") {
@@ -1727,6 +1728,18 @@ function registerIpc(): void {
         return { ok: false, error: MAIN_COPY[currentLocale].update.gameRunning };
       }
       if (installAbortController) return { ok: false, error: MAIN_COPY[currentLocale].installationInProgress };
+      // Quitting would cut a pack extraction or backup copy in the middle. The
+      // launcher's own pass stops (downloads resume later); a pass the player
+      // asked for runs to its end.
+      if (assetSyncRunning && !backgroundAssetPass.active) return { ok: false, error: MAIN_COPY[currentLocale].assets.busy };
+      if (backgroundAssetPass.active) startupLog.mark("background-asset-pass-stopped-for-update");
+      await backgroundAssetPass.stopAndHold();
+      // Play may have been clicked while the pass was stopping.
+      const phaseNow = phase as LauncherPhase;
+      if (assetSyncRunning || gameLauncher.isRunning() || phaseNow === "launching" || phaseNow === "running") {
+        backgroundAssetPass.release();
+        return { ok: false, error: MAIN_COPY[currentLocale].assets.busy };
+      }
       // The launcher quits for the installer whatever happens to it next: keep
       // a trace, so the next start can tell when the update did not install.
       const state = launcherUpdate.state;
@@ -1734,6 +1747,7 @@ function registerIpc(): void {
       if (target) await recordUpdateAttempt(app.getPath("userData"), app.getVersion(), target).catch(() => undefined);
       const failure = launcherUpdate.install();
       if (!failure) return { ok: true };
+      backgroundAssetPass.release();
       if (target) await clearUpdateAttempt(app.getPath("userData")).catch(() => undefined);
       return { ok: false, error: MAIN_COPY[currentLocale].update[failure] };
     }),
