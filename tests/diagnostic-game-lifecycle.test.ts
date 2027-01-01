@@ -401,9 +401,10 @@ describe('a game that closes soon after a launch reported as started', () => {
 });
 
 describe('a game that freezes before it starts', () => {
-  async function running() {
+  async function running(before?: (root: string) => Promise<void>) {
     vi.useFakeTimers();
     const f = await fixture();
+    await before?.(f.request.config.installation!.root);
     f.request.onStartupStalled = vi.fn();
     const launched = f.launcher.launch(f.request);
     await vi.waitFor(() => expect(f.diagnostics.onSpawned).toHaveBeenCalledWith(4242));
@@ -464,6 +465,17 @@ describe('a game that freezes before it starts', () => {
     const log = join(f.request.config.installation!.root, GAMEPLAY_PATCH_LOG_NAME);
     await writeFile(log, '2026-11-17T21:23:34.994Z pid=42420 ROTK ADS sprint rule: sprint readers keep InstantADS.\r\n');
     await vi.advanceTimersByTimeAsync(GAME_STARTUP_STALL_MS);
+    expect(f.request.onStartupStalled).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a line an earlier game left with the same pid', async () => {
+    // Windows reuses process ids: this line predates the launch.
+    const f = await running(root => writeFile(join(root, GAMEPLAY_PATCH_LOG_NAME),
+      '2026-11-17T21:24:13.588Z pid=4242 ROTK shotgun sprint: v3 patch installed.\r\n'));
+    for (let elapsed = 0; elapsed < GAME_STARTUP_STALL_MS; elapsed += 2_000) {
+      await vi.advanceTimersByTimeAsync(2_000);
+      await new Promise(done => realSetTimeout(done, 25));
+    }
     expect(f.request.onStartupStalled).toHaveBeenCalledOnce();
   });
 

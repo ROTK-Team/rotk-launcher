@@ -55,16 +55,27 @@ const GAMEPLAY_PATCH_LOG_POLL_MS = 2_000;
 // Only the end of the file can hold this launch's lines; the log is appended to.
 const GAMEPLAY_PATCH_LOG_TAIL_BYTES = 64 * 1024;
 
-/** Whether the gameplay patch log already holds a line written by `pid`. */
-async function gameplayPatchLogMentions(logPath: string, pid: number): Promise<boolean> {
+/** Size of the gameplay patch log before the game starts: older lines are not this launch's. */
+async function gameplayPatchLogSize(logPath: string): Promise<number> {
+  return (await stat(logPath).catch(() => null))?.size ?? 0;
+}
+
+/**
+ * Whether the gameplay patch log holds a line written by `pid` after `from`.
+ * Windows reuses process ids, so a line an earlier game left with the same pid
+ * must not count: only what was appended since this launch is read.
+ */
+async function gameplayPatchLogMentions(logPath: string, pid: number, from: number): Promise<boolean> {
   let handle: Awaited<ReturnType<typeof open>> | undefined;
   try {
     handle = await open(logPath, "r");
     const { size } = await handle.stat();
-    const length = Math.min(size, GAMEPLAY_PATCH_LOG_TAIL_BYTES);
-    if (length === 0) return false;
+    // A log that shrank was replaced since the launch: all of it is new.
+    const start = Math.max(size >= from ? from : 0, size - GAMEPLAY_PATCH_LOG_TAIL_BYTES);
+    const length = size - start;
+    if (length <= 0) return false;
     const buffer = Buffer.alloc(length);
-    await handle.read(buffer, 0, length, size - length);
+    await handle.read(buffer, 0, length, start);
     return buffer.toString("latin1").includes(` pid=${pid} `);
   } catch {
     // No log (vanilla mode, patch not loaded yet) or unreadable: no proof.
@@ -650,6 +661,8 @@ export class GameLauncher {
 
       const executable = join(installationRoot, "H1Z1.exe");
       diagnosticCallback(() => request.diagnostics?.onIdentity({ displayName: launchIdentity.displayName, steamId: launchIdentity.steamId }));
+      const patchLogPath = join(installationRoot, GAMEPLAY_PATCH_LOG_NAME);
+      const patchLogStart = await gameplayPatchLogSize(patchLogPath);
       const child = spawn(executable, args, {
         cwd: installationRoot,
         env: sanitizedEnvironment(launchIdentity),
@@ -694,13 +707,12 @@ export class GameLauncher {
         markStarted();
       };
       if (stallTimer) {
-        const patchLogPath = join(installationRoot, GAMEPLAY_PATCH_LOG_NAME);
         const gamePid = child.pid;
         let checking = false;
         patchLogPoll = setInterval(() => {
           if (startupSeen || checking) return;
           checking = true;
-          void gameplayPatchLogMentions(patchLogPath, gamePid)
+          void gameplayPatchLogMentions(patchLogPath, gamePid, patchLogStart)
             .then((seen) => { if (seen && !startupSeen) markStarted(); })
             .finally(() => { checking = false; });
         }, GAMEPLAY_PATCH_LOG_POLL_MS);
