@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import { retryFs } from "./fs-safe.js";
 import { join } from "node:path";
 import { elements, attribute, replaceBody } from "./interface-input-profile.js";
@@ -10,6 +10,21 @@ const defaults = { ToggleWeaponStance: "V" };
 const LEGACY_CONSOLE = "ROTKConsole";
 /** Pinned per release; the prepared rollback build sets this to false. */
 export const WEAPON_STANCE_ENABLED = true;
+
+/**
+ * Write and flush to disk before anything renames the file: NTFS can commit a
+ * rename and the new size before the data, and a power cut then leaves a file
+ * of the right size full of NUL bytes (#161).
+ */
+async function writeDurably(path: string, text: string, flag: "w" | "wx"): Promise<void> {
+  const handle = await open(path, flag);
+  try {
+    await handle.writeFile(text, "utf8");
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
 
 /** Retire the custom console without resetting any other player bindings. */
 export function migrateStanceProfile(source: string, enabled: boolean,
@@ -61,7 +76,7 @@ export async function prepareWeaponStanceProfile(root: string, stateRoot: string
   if (source === null) {
     if (enabled) {
       await mkdir(stateRoot, { recursive: true });
-      await writeFile(stateFile, JSON.stringify({ added: Object.keys(defaults), removedNetworkN: false }), { flag: "wx" })
+      await writeDurably(stateFile, JSON.stringify({ added: Object.keys(defaults), removedNetworkN: false }), "wx")
         .catch((e: NodeJS.ErrnoException) => { if (e.code !== "EEXIST") throw e; });
     }
     return;
@@ -96,7 +111,7 @@ export async function prepareWeaponStanceProfile(root: string, stateRoot: string
     // to keep their bindings used to fail every launch on this rename.
     if (text === current) continue;
     const temporary = `${path}.stance-${process.pid}.tmp`;
-    try { await writeFile(temporary, text!, "utf8"); await retryFs(() => rename(temporary, path!)); }
+    try { await writeDurably(temporary, text!, "w"); await retryFs(() => rename(temporary, path!)); }
     finally { await rm(temporary, { force: true }); }
   }
 }
